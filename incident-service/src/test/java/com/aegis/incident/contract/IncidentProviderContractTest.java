@@ -8,11 +8,13 @@ import com.aegis.incident.domain.IncidentStatus;
 import com.aegis.incident.service.IncidentService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -36,13 +38,15 @@ class IncidentProviderContractTest {
 
     private IncidentService service;
     private MockMvc mvc;
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules()
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     private final YAMLMapper yaml = new YAMLMapper();
 
     @BeforeEach
     void setUp() {
         service = mock(IncidentService.class);
-        mvc = standaloneSetup(new IncidentController(service)).build();
+        mvc = standaloneSetup(new IncidentController(service))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(json)).build();
     }
 
     @Test
