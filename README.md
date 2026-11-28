@@ -96,6 +96,8 @@ mvn clean verify
 
 The tests use in-memory H2 databases, so Maven tests do not need PostgreSQL or Docker. They cover authentication registration/login, incident API persistence, resource allocation, and response status transitions. To run only one module with its required shared module, use `mvn -pl incident-service -am test` (replace `incident-service` as needed).
 
+The public repository also runs `mvn clean verify` through GitHub Actions on pushes and pull requests targeting `main`.
+
 ## API demo
 
 For a repeatable end-to-end run, use `scripts/run-demo.ps1`. It reads `DEMO_USERNAME` and `DEMO_PASSWORD` from the current PowerShell process when set, or prompts for them locally with hidden password entry. It creates an incident, reuses one existing resource with available units, dispatches it, advances the workflow to completion, and confirms that the unit is returned. If the catalog has no available resource, add inventory as an official through the API or Postman first. The access token stays in memory and is not written to a file.
