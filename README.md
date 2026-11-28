@@ -82,7 +82,7 @@ For a quick local run, open PowerShell in the project root and run:
 .\scripts\run-demo.ps1
 ```
 
-Skip the first command if the four databases already exist. The launcher builds missing JARs with Maven when `mvn` is on PATH, prompts locally for the PostgreSQL and initial official credentials, generates a temporary random JWT key, then starts each service as a hidden process and waits for its health endpoint. Secrets are passed to the service processes and are not written to project files. Logs and a PID list are saved under `.run/`. `scripts/stop-local.ps1` stops only the Java processes recorded by the launcher after checking their process path and start time. The source ZIP is optimized for STS import and does not include generated `target/` build outputs.
+Skip the first command if the four databases already exist. The launcher builds missing JARs with Maven when `mvn` is on PATH, reads PostgreSQL and initial official credentials from the current process environment when supplied (otherwise it prompts locally, hiding password input), generates a temporary random JWT key, then starts each service as a hidden process and waits for its health endpoint. Secrets are passed to the service processes and are not written to project files. Logs and a PID list are saved under `.run/`. `scripts/stop-local.ps1` stops only the Java processes recorded by the launcher after checking their process path and start time. The source ZIP is optimized for STS import and does not include generated `target/` build outputs.
 
 If Maven is not on PATH, import the root `pom.xml` into STS as described above, run **Maven → Update Project**, then **Run As → Maven build...** with goal `package`. Rerun `scripts/start-local.ps1` after the JARs have been generated.
 
@@ -98,7 +98,9 @@ The tests use in-memory H2 databases, so Maven tests do not need PostgreSQL or D
 
 ## API demo
 
-The following PowerShell demo expects all services running and the local environment variables from the setup section. It creates an incident, registers a rescue boat resource, dispatches it, and moves the response to completion. The access token stays in the `$headers` variable and is not written to a file.
+For a repeatable end-to-end run, use `scripts/run-demo.ps1`. It reads `DEMO_USERNAME` and `DEMO_PASSWORD` from the current PowerShell process when set, or prompts for them locally with hidden password entry. It creates an incident, reuses one existing resource with available units, dispatches it, advances the workflow to completion, and confirms that the unit is returned. If the catalog has no available resource, add inventory as an official through the API or Postman first. The access token stays in memory and is not written to a file.
+
+The manual API sequence below demonstrates adding new inventory and therefore requires an official account. It creates an incident, registers a rescue boat resource, dispatches it, and moves the response to completion.
 
 ```powershell
 $base = 'http://localhost:8090'

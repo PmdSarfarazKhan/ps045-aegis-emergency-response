@@ -67,16 +67,26 @@ $stateFile = Join-Path $projectRoot '.run\aegis-processes.json'
 
 try {
     New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-    $databaseUser = Read-Host 'PostgreSQL username [postgres]'
-    if ([string]::IsNullOrWhiteSpace($databaseUser)) { $databaseUser = 'postgres' }
-    $secureDbPassword = Read-Host 'PostgreSQL password (hidden)' -AsSecureString
-    $databasePassword = [System.Net.NetworkCredential]::new('', $secureDbPassword).Password
+    $databaseUser = $env:DB_USERNAME
+    if ([string]::IsNullOrWhiteSpace($databaseUser)) {
+        $databaseUser = Read-Host 'PostgreSQL username [postgres]'
+        if ([string]::IsNullOrWhiteSpace($databaseUser)) { $databaseUser = 'postgres' }
+    }
+    $databasePassword = $env:DB_PASSWORD
+    if ([string]::IsNullOrWhiteSpace($databasePassword)) {
+        $secureDbPassword = Read-Host 'PostgreSQL password (hidden)' -AsSecureString
+        $databasePassword = [System.Net.NetworkCredential]::new('', $secureDbPassword).Password
+    }
     if ([string]::IsNullOrWhiteSpace($databasePassword)) { throw 'The PostgreSQL password cannot be empty.' }
 
-    $officialUsername = Read-Host 'Initial official username'
+    $officialUsername = $env:INITIAL_OFFICIAL_USERNAME
+    if ([string]::IsNullOrWhiteSpace($officialUsername)) { $officialUsername = Read-Host 'Initial official username' }
     if ([string]::IsNullOrWhiteSpace($officialUsername)) { throw 'The initial official username cannot be empty.' }
-    $secureOfficialPassword = Read-Host 'Initial official password (12+ characters, hidden)' -AsSecureString
-    $officialPassword = [System.Net.NetworkCredential]::new('', $secureOfficialPassword).Password
+    $officialPassword = $env:INITIAL_OFFICIAL_PASSWORD
+    if ([string]::IsNullOrWhiteSpace($officialPassword)) {
+        $secureOfficialPassword = Read-Host 'Initial official password (12+ characters, hidden)' -AsSecureString
+        $officialPassword = [System.Net.NetworkCredential]::new('', $secureOfficialPassword).Password
+    }
     if ($officialPassword.Length -lt 12) { throw 'The initial official password must be at least 12 characters.' }
 
     $keyBytes = New-Object byte[] 48

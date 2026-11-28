@@ -30,9 +30,9 @@
 
 ### 4. DTI article / review
 
-**Show:** `docs/LINKEDIN_ARTICLE_DRAFT.md` and `docs/STAKEHOLDER_QUESTIONNAIRE.md`.
+**Show:** `docs/LINKEDIN_ARTICLE_DRAFT.md`, its architecture and DTI images in `assets/`, and `docs/STAKEHOLDER_QUESTIONNAIRE.md`.
 
-**Say:** “I use DTI to mean Design Thinking and Innovation. I started with stakeholder needs, defined the coordination problem, made a prototype, and prepared a questionnaire for user validation. I have not collected responses or published the article yet, so I have not invented results. The article includes a repository-link placeholder until a public repository exists.”
+**Say:** “I use DTI to mean Design Thinking and Innovation. I mapped stakeholder needs, defined the coordination problem, built a service-based prototype, and prepared a questionnaire for validation. I have not collected responses, so I do not claim survey findings.” Personalize the post, disclose AI assistance according to course guidance, and review it before publishing.
 
 ## Live demonstration sequence
 
@@ -42,7 +42,7 @@
 4. **Resource:** as official, add a rescue boat with three available units.
 5. **Dispatch:** assign one unit to the incident. Point out that Response Service verifies the incident, Resource Service reserves the unit, and the incident changes to `IN_PROGRESS`.
 6. **Workflow:** advance `DISPATCHED → EN_ROUTE → ON_SCENE → COMPLETED`.
-7. **Outcome:** refresh the dashboard. Explain that completion resolves the incident and releases the allocation; available stock returns to its initial value.
+7. **Outcome:** refresh the dashboard and inspect the API response. Explain that completion resolves the incident and releases the allocation; confirm the returned available quantity in the live response before describing it as observed.
 8. **Authorization (if time):** call a protected API without a bearer token to show `401`, or sign in as a responder to show official-only inventory administration is hidden and rejected server-side.
 
 ## PostgreSQL evidence
@@ -65,7 +65,7 @@ SELECT id, incident_id, resource_id, quantity, responder_name, status
 FROM response_workflows ORDER BY id DESC;
 ```
 
-The verified local demo produced a resolved flood incident, a completed response, and a rescue resource whose available quantity returned to its total after completion. IDs may differ after rerunning the demo.
+Verified on 2026-11-29: the API demo ran through the Gateway with a responder JWT. Incident 4 is `RESOLVED`, response 3 is `COMPLETED`, and resource 1 returned to 3 available units after dispatch completion. These rows were confirmed directly in PostgreSQL. Rerun `scripts/run-demo.ps1` and check the read-only queries before presenting; IDs and rows may differ after a database reset.
 
 ## Postman
 
@@ -85,14 +85,14 @@ Import `postman/Aegis-PS045.postman_collection.json` and `postman/Aegis-Local.po
 
 **Is the multi-service dispatch atomic?** No. It is a synchronous saga-like workflow with a compensation attempt. It is not distributed ACID; a failure during compensation can require reconciliation.
 
-**How is it tested?** It has H2-backed integration tests for Auth, Incident, Resource allocation, and Response orchestration, plus a response-state unit test. Eclipse Maven `verify` passed locally on 2026-11-28 with all five tests passing; rerun after importing it elsewhere.
+**How is it tested?** It has H2-backed Spring Boot integration tests for Auth, Incident, Resource allocation, and Response orchestration, plus a response-state unit test. A prior local Maven run passed all five tests; rerun them after importing the project into STS to confirm the current environment.
 
-**Has the LinkedIn article or survey been completed?** The article is a draft and the questionnaire is prepared; no responses have been collected and nothing has been published yet.
+**Has the LinkedIn article or survey been completed?** The article draft and images are prepared, and the questionnaire is ready; no survey responses have been collected and nothing has been published yet.
 
 ## Before the review
 
 - If the database is stopped, start **postgresql-x64-18 (PostgreSQL Server 18)** from Windows Services; the project expects port `5432`. Then verify the four project databases exist in pgAdmin.
-- Set `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and initial official credentials locally.
+- For STS launches, provide the PostgreSQL and initial official credentials as process environment variables. The local launcher reads those values if present; otherwise, it prompts locally and creates a temporary JWT key.
 - Start services in README order; wait for Eureka registrations.
 - Open `http://localhost:8090` and prepare an official login.
 - If any service fails, use the command-line/API demo in README and describe the failure honestly; do not claim an unverified run.

@@ -1,52 +1,51 @@
-# LinkedIn Article Draft — Aegis Emergency Response Coordination
+# Aegis: Applying Design Thinking and Innovation to Emergency Response
 
-> **Draft only.** No survey responses have been collected and this article has not been published. The public repository is available at the link below. The course-specific expansion “DTI” is interpreted as **Design Thinking and Innovation**; confirm that this matches the faculty's terminology. Personalize the article to reflect your contribution and disclose AI assistance according to your course requirements before publishing.
+> **Draft for review.** Personalize the wording to match your contribution and follow your course’s AI-assistance disclosure rules. A stakeholder questionnaire is ready, but responses have not been collected; this article makes no survey claims.
 
-## From disconnected emergency updates to one coordinated response view
+Emergencies create a coordination challenge as much as a response challenge. A field report must reach the right people, coordinators need to know which resources are available, and response teams need a clear way to share progress. When these updates sit in disconnected tools, it becomes harder to maintain one current picture of the incident and the response.
 
-In an emergency, information moves quickly: a field report arrives, a control room assesses its urgency, a team is assigned, and equipment must be available where it is needed. When reports, inventory, and dispatch updates live in separate tools, coordinators may not have one reliable picture of what is happening.
+For my PS045 Service-Oriented Architecture project, I developed **Aegis**, a local prototype for coordinating emergency incident reports, rescue resources, and field response workflows. I used AI assistance during implementation and documentation, then reviewed and ran the project locally. The work is helping me understand how service boundaries, security, and data ownership support a real coordination need.
 
-For PS045, I built **Aegis**, a Spring Boot and Spring Cloud prototype that connects incident reporting, rescue-resource allocation, and field response tracking through a set of small services.
+![Aegis architecture showing JWT security, API Gateway, Eureka discovery, four Spring services, and PostgreSQL](../assets/linkedin-aegis-architecture.png)
 
-### Starting with the problem and stakeholders
+*Aegis separates emergency capabilities into services and routes requests through a secured API Gateway.*
 
-The initial problem analysis focused on the people who need to coordinate: emergency officials, resource coordinators, and field responders. Their central questions are practical: Where is the incident? How urgent is it? What capacity is available? Which team is responding, and what is its latest status?
+## From the problem to requirements
 
-The prototype turns those questions into acceptance criteria: users can report an incident; officials can administer the resource register; available stock is reserved when a dispatch is created; and the response lifecycle is visible from dispatch through completion or cancellation. A stakeholder questionnaire has been prepared to validate these assumptions. **Responses have not yet been collected**, so this article reports no survey findings.
+The project brief points to several people who need to coordinate: emergency officials, resource coordinators, and field responders. Their practical questions are: **What happened? Where is it? How urgent is it? Which resources are available? Who is responding, and what is the latest status?**
 
-### Design Thinking and Innovation concepts
+I translated those questions into requirements for incident reporting, rescue inventory, dispatch, and response status updates. A dispatch should not reserve more units than are available. The system should also restrict administrative actions, such as adding rescue inventory, to authorized officials.
 
-The project applies the DTI lens (here, Design Thinking and Innovation) in a simple, reviewable way:
+## Applying the DTI process
 
-- **Empathize:** identify the distinct needs of officials, responders, and resource coordinators before defining screens and APIs.
-- **Define:** frame the challenge as keeping incident, capacity, and response status aligned under time pressure.
-- **Ideate:** choose a shared operations view backed by separate incident, resource, and response capabilities.
-- **Prototype:** build a Gateway-hosted dashboard with incident register, inventory, dispatch workflow, JWT session view, and Eureka registration status.
-- **Test and learn:** prepare a questionnaire and an end-to-end demo; gather genuine user feedback next, then revise priorities. No research outcomes are claimed yet.
-- **Innovation:** combine service discovery, role-based JWT access, and a reservation ledger so that a dispatch updates both response tracking and visible resource capacity.
+I used DTI to mean **Design Thinking and Innovation** and mapped the project to five stages:
 
-![Design Thinking and Innovation stages applied to the Aegis emergency-response prototype](../assets/presentation/dti-concept.svg)
+- **Empathize:** identify the needs and concerns of officials, coordinators, and responders from the project brief. Direct stakeholder research is still pending.
+- **Define:** frame the coordination gap as keeping incident details, resource availability, and field updates aligned.
+- **Ideate:** propose a shared operations view backed by independently owned service capabilities.
+- **Prototype:** implement the APIs, dashboard, authentication, service discovery, and database persistence.
+- **Test and learn:** exercise the workflow locally and prepare a questionnaire to gather stakeholder feedback in a future iteration.
 
-### How the system is structured
+The questionnaire is ready, but **no responses or findings are being claimed**. Actual feedback is the next step for validating the assumptions and improving the design.
 
-Aegis contains an Auth Service, Incident Service, Resource Service, Response Service, Eureka Discovery Server, and Spring Cloud API Gateway. The data-owning services each use their own PostgreSQL database. The Gateway routes using logical Eureka service IDs and checks bearer tokens. Response Service verifies the incident and reserves the selected resource using load-balanced inter-service calls. The resource allocation reference supports returning exactly the reserved units when a response is completed or cancelled.
+![DTI stages for Aegis: Empathize, Define, Ideate, Prototype, and Test; questionnaire prepared, survey results pending](../assets/linkedin-dti-process.png)
 
-The local dashboard is available through the Gateway. A reviewer can log in, report an incident, register a rescue asset as an official, dispatch units, advance the response status, and inspect service registrations. A second service instance can be started on a different port to demonstrate discovery and client-side load balancing.
+## The service design
 
-### Local technical validation
+Aegis contains four business services. **Auth Service** issues JWTs and assigns roles. **Incident Service** records and tracks reports. **Resource Service** manages rescue assets and available quantities. **Response Service** coordinates dispatch and status changes. A Spring Cloud API Gateway provides one API entry point; Eureka Discovery Server keeps service locations; Spring Cloud LoadBalancer supports calls through service IDs. Each data-owning service uses its own PostgreSQL database.
 
-On 29 November 2026, the Maven test run passed all five automated tests with no failures. Packaging then produced executable JARs for all six services. In the running local stack, all six actuator health endpoints returned HTTP 200, Eureka listed the Gateway and four business services, the dashboard returned HTTP 200, and a protected incident request without a bearer token returned HTTP 401. These checks demonstrate local technical behavior; they do not replace field research or production readiness review.
+During a dispatch, Response Service verifies the incident, asks Resource Service to reserve a unit, records the workflow, and updates the incident status. When the response is completed or cancelled, the allocation reference is used to release the same units. This is a synchronous, saga-like workflow with compensation; it is not a distributed ACID transaction.
 
-### What this prototype does not claim
+## Local validation
 
-Aegis is an academic prototype, not a production or certified emergency dispatch system. Its workflow is synchronous and does not provide distributed ACID transactions; a downstream failure during compensation may need reconciliation. The local Eureka count is registration evidence, not a deep health check. There is no hosted deployment, live GPS, offline mode, message broker, or completed stakeholder study at this stage.
+On 29 November 2026, the local demo ran through the Gateway using a responder JWT. The response workflow completed, the incident moved to `RESOLVED`, and the rescue resource returned to three available units. I confirmed the corresponding incident, response, and resource rows in PostgreSQL. The local dashboard showed the Eureka registrations, and all six application health endpoints returned `UP`. Five automated test reports show no failures.
 
-### Next steps
+## What comes next
 
-The next iteration is to collect voluntary stakeholder feedback, document the real results and limitations, improve usability based on what participants report, and exercise failure scenarios. For real emergency use, the system would need formal safety, privacy, security, reliability, and operational review.
+Aegis is an academic prototype, not a certified or operational emergency dispatch system. It does not yet provide live GPS tracking, offline operation, or a completed stakeholder study. Next, I plan to collect voluntary feedback, review failure and compensation scenarios, and refine the interface based on what participants actually need. Any real emergency deployment would require formal safety, privacy, security, reliability, and operational review.
 
 **Project repository:** https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response
 
-**Project review:** PS045 — Emergency Incident Response & Rescue Resource Allocation System
+**Project:** PS045 — Emergency Incident Response & Rescue Resource Allocation System
 
-**Tags:** #SpringBoot #Microservices #DesignThinking #EmergencyResponse #SoftwareArchitecture #StudentProject
+#DesignThinking #Innovation #Microservices #SpringBoot #SoftwareArchitecture #EmergencyResponse #PostgreSQL #StudentProject

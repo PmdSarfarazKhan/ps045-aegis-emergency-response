@@ -14,9 +14,16 @@ if ([string]::IsNullOrWhiteSpace($Gateway)) {
     }
     $Gateway = "http://localhost:$gatewayPort"
 }
-$username = Read-Host 'Initial official username'
-$securePassword = Read-Host 'Initial official password (hidden)' -AsSecureString
-$password = [System.Net.NetworkCredential]::new('', $securePassword).Password
+$username = $env:DEMO_USERNAME
+if ([string]::IsNullOrWhiteSpace($username)) { $username = Read-Host 'Aegis demo username' }
+$password = $env:DEMO_PASSWORD
+if ([string]::IsNullOrWhiteSpace($password)) {
+    $securePassword = Read-Host 'Aegis demo password (hidden)' -AsSecureString
+    $password = [System.Net.NetworkCredential]::new('', $securePassword).Password
+}
+if ([string]::IsNullOrWhiteSpace($username) -or [string]::IsNullOrWhiteSpace($password)) {
+    throw 'A demo username and password are required.'
+}
 try {
     $loginBody = @{ username = $username; password = $password } | ConvertTo-Json
     $login = Invoke-RestMethod -Method Post -Uri "$Gateway/api/auth/login" -ContentType 'application/json' -Body $loginBody
@@ -33,14 +40,11 @@ try {
     } | ConvertTo-Json
     $incident = Invoke-RestMethod -Method Post -Uri "$Gateway/api/incidents" -Headers $headers -ContentType 'application/json' -Body $incidentBody
 
-    $resourceBody = @{
-        name = 'North Rescue Boat Team'
-        category = 'RESCUE_BOAT'
-        description = 'Inflatable boat with trained crew.'
-        deploymentZone = 'North'
-        totalQuantity = 3
-    } | ConvertTo-Json
-    $resource = Invoke-RestMethod -Method Post -Uri "$Gateway/api/resources" -Headers $headers -ContentType 'application/json' -Body $resourceBody
+    $resources = @(Invoke-RestMethod -Method Get -Uri "$Gateway/api/resources" -Headers $headers)
+    $resource = $resources | Where-Object { [int]$_.availableQuantity -gt 0 } | Sort-Object id | Select-Object -First 1
+    if (-not $resource) {
+        throw 'No rescue resource has available units. Sign in as an official and add inventory through POST /api/resources, then rerun the demo.'
+    }
 
     $dispatchBody = @{
         incidentId = $incident.id
@@ -70,6 +74,7 @@ try {
 finally {
     $password = $null
     $securePassword = $null
+    $username = $null
     $loginBody = $null
     $login = $null
     $headers = $null
