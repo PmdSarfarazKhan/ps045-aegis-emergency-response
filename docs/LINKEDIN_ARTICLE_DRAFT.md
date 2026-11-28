@@ -38,7 +38,7 @@ During a dispatch, Response Service verifies the incident, asks Resource Service
 
 ## Local validation
 
-On 29 November 2026, the local demo ran through the Gateway using a responder JWT. The response workflow completed, the incident moved to `RESOLVED`, and the rescue resource returned to three available units. I confirmed the corresponding incident, response, and resource rows in PostgreSQL. The local dashboard showed the Eureka registrations, including two Incident instances. The automated suite is organized into domain unit tests, H2-backed integration tests, YAML-backed provider contract tests for Incident and Resource, and consumer contract checks for Response. GitHub Actions runs the full Maven verification on pushes to the public repository.
+On 29 November 2026, the local demo ran through the Gateway using a responder JWT. The response workflow completed, the incident moved to `RESOLVED`, and the rescue resource returned to three available units. I confirmed the corresponding incident, response, and resource rows in PostgreSQL. The local dashboard showed the Eureka registrations, including two Incident instances. The automated suite includes domain unit tests, H2-backed integration tests, YAML-backed provider contract tests for Incident and Resource, and consumer contract checks for Response. GitHub Actions passed `mvn clean verify` with 17 tests across 10 classes and no failures, errors, or skips.
 
 ## What comes next
 

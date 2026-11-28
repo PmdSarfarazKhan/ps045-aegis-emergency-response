@@ -35,6 +35,8 @@ Explain the three layers:
 
 The provider and consumer contract tests run with JUnit as part of `verify`. The integration tests use H2; the live demonstration uses PostgreSQL. Show the **Maven CI** result for the latest pushed commit after it completes.
 
+**Verified CI evidence:** [`mvn clean verify` passed on commit `1885e62`](https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response/actions/runs/46186838289) with **17 tests across 10 test classes, 0 failures, 0 errors, and 0 skipped**.
+
 ## 2. CRUD Operations with Load Balancing
 
 Run the Postman collection through the Gateway. Use the Incident and Resource folders to show create, list/read, and update. The **Optional CRUD Cleanup** folder demonstrates DELETE; run it only after recording the response and database evidence.
