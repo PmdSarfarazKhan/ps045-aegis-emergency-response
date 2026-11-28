@@ -1,0 +1,145 @@
+{
+  "info": {
+    "_postman_id": "73fe7b6e-7b67-4fb9-aab5-bdc0ad2ec045",
+    "name": "Aegis PS045 End-to-End Review",
+    "description": "Review flow through the Aegis API Gateway: JWT login, protected API check, incident and resource CRUD, dispatch, response lifecycle, and final state checks. Select the Aegis Local environment and enter local credentials there. The optional responder folder demonstrates role-based access.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Platform and Authentication",
+      "item": [
+        {
+          "name": "Gateway health",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/actuator/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Gateway is healthy', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });"] } }]
+        },
+        {
+          "name": "Protected incident route rejects missing token",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('JWT is required', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Login as official - generate JWT",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{officialUsername}}\",\n  \"password\": \"{{officialPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Official login returns a JWT', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.user.role).to.eql('OFFICIAL'); pm.expect(body.expiresInSeconds).to.be.above(0); pm.environment.set('accessToken', body.accessToken); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "02 - Incident CRUD",
+      "item": [
+        {
+          "name": "Create HIGH flood incident",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Flooding near North Bridge\",\n  \"description\": \"Water is rising and residents need evacuation support.\",\n  \"category\": \"FLOOD\",\n  \"location\": \"North Bridge\",\n  \"severity\": \"HIGH\",\n  \"reporterName\": \"Emergency Control Room\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident created', function () { pm.response.to.have.status(201); const body = pm.response.json(); pm.expect(body.id).to.exist; pm.expect(body.severity).to.eql('HIGH'); pm.expect(body.status).to.eql('REPORTED'); pm.environment.set('incidentId', body.id); });"] } }]
+        },
+        {
+          "name": "List reported incidents",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents?status=REPORTED" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list is returned', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Update incident details",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Flooding near North Bridge - verified\",\n  \"description\": \"Water is rising; evacuation support is requested.\",\n  \"category\": \"FLOOD\",\n  \"location\": \"North Bridge\",\n  \"severity\": \"HIGH\",\n  \"reporterName\": \"Emergency Control Room\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/incidents/{{incidentId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident update is saved', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().title).to.include('verified'); });"] } }]
+        },
+        {
+          "name": "Get incident by ID",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents/{{incidentId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident is persisted', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get('incidentId'))); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "03 - Rescue Resource CRUD",
+      "item": [
+        {
+          "name": "Create rescue boat resource",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"North Rescue Boat Team\",\n  \"category\": \"RESCUE_BOAT\",\n  \"description\": \"Inflatable boat with trained crew.\",\n  \"deploymentZone\": \"North\",\n  \"totalQuantity\": 3\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/resources" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resource created with three available units', function () { pm.response.to.have.status(201); const body = pm.response.json(); pm.expect(body.id).to.exist; pm.expect(body.availableQuantity).to.eql(3); pm.environment.set('resourceId', body.id); });"] } }]
+        },
+        {
+          "name": "Update resource details",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"North Rescue Boat Team - verified\",\n  \"category\": \"RESCUE_BOAT\",\n  \"description\": \"Inflatable boat with trained crew.\",\n  \"deploymentZone\": \"North\",\n  \"totalQuantity\": 3\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/resources/{{resourceId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resource update is saved', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().name).to.include('verified'); });"] } }]
+        },
+        {
+          "name": "Check inventory before dispatch",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/resources/{{resourceId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('All units are available before dispatch', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().availableQuantity).to.eql(3); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "04 - Response Workflow and Persistence",
+      "item": [
+        {
+          "name": "Dispatch one rescue boat",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"incidentId\": {{incidentId}},\n  \"resourceId\": {{resourceId}},\n  \"quantity\": 1,\n  \"responderName\": \"North Team 1\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/responses" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Dispatch creates a response workflow', function () { pm.response.to.have.status(201); const body = pm.response.json(); pm.expect(body.id).to.exist; pm.expect(body.status).to.eql('DISPATCHED'); pm.environment.set('responseId', body.id); });"] } }]
+        },
+        {
+          "name": "Check inventory during dispatch",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/resources/{{resourceId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Dispatch reserves one unit', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().availableQuantity).to.eql(2); });"] } }]
+        },
+        {
+          "name": "Advance response to EN_ROUTE",
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\"status\":\"EN_ROUTE\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/responses/{{responseId}}/status" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Response is en route', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('EN_ROUTE'); });"] } }]
+        },
+        {
+          "name": "Advance response to ON_SCENE",
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\"status\":\"ON_SCENE\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/responses/{{responseId}}/status" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Response is on scene', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('ON_SCENE'); });"] } }]
+        },
+        {
+          "name": "Complete response",
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "body": { "mode": "raw", "raw": "{\"status\":\"COMPLETED\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/responses/{{responseId}}/status" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Response is completed', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('COMPLETED'); });"] } }]
+        },
+        {
+          "name": "Verify incident resolved in its service",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents/{{incidentId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident reaches RESOLVED', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('RESOLVED'); });"] } }]
+        },
+        {
+          "name": "Verify reserved unit is released",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/resources/{{resourceId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Inventory is restored after completion', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().availableQuantity).to.eql(3); });"] } }]
+        },
+        {
+          "name": "Verify response persisted as COMPLETED",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/responses/{{responseId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Completed workflow is persisted', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('COMPLETED'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "05 - Optional Responder Role Check",
+      "item": [
+        {
+          "name": "Register responder (fresh username each run)",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"aegis-review-{{$timestamp}}\",\n  \"password\": \"{{responderPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/register" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Public registration creates a RESPONDER role', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.role).to.eql('RESPONDER'); pm.environment.set('responderUsername', body.username); });"] } }]
+        },
+        {
+          "name": "Login as responder",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{responderUsername}}\",\n  \"password\": \"{{responderPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/login" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Responder receives a separate JWT', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.user.role).to.eql('RESPONDER'); pm.environment.set('responderToken', body.accessToken); });"] } }]
+        },
+        {
+          "name": "Responder is forbidden from creating inventory",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{responderToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Forbidden test resource\",\n  \"category\": \"MEDICAL_KIT\",\n  \"description\": \"This request should be denied.\",\n  \"deploymentZone\": \"North\",\n  \"totalQuantity\": 1\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/resources" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resource management requires OFFICIAL role', function () { pm.response.to.have.status(403); });"] } }]
+        }
+      ]
+    }
+  ]
+}

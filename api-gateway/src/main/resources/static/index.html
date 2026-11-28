@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2b">
+  <meta name="description" content="Aegis emergency incident, rescue resource, and response coordination dashboard.">
+  <title>Aegis | Emergency Operations</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-story">
+      <div class="brand brand-light"><span class="brand-mark">A</span><span>AEGIS<span class="brand-sub">RESPONSE NETWORK</span></span></div>
+      <div class="auth-story-copy">
+        <p class="eyebrow">EMERGENCY OPERATIONS PLATFORM</p>
+        <h1>One clear picture.<br><em>Faster action.</em></h1>
+        <p>Report incidents, see rescue capacity, and coordinate field response from one operations desk.</p>
+      </div>
+      <div class="auth-story-foot"><span class="pulse-dot"></span> Local command environment</div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-panel-inner">
+        <p class="eyebrow">SECURE ACCESS</p>
+        <h2 id="auth-title">Welcome back</h2>
+        <p id="auth-subtitle" class="muted">Sign in with your emergency operations account.</p>
+        <form id="login-form" class="form-stack">
+          <label>Username<input name="username" autocomplete="username" required maxlength="80" placeholder="e.g. control.room"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Your password"></label>
+          <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <form id="register-form" class="form-stack hidden">
+          <label>Responder username<input name="username" autocomplete="username" required maxlength="80" placeholder="Choose a username"></label>
+          <label>Password <span class="field-note">12 characters minimum</span><input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" placeholder="Create a strong password"></label>
+          <button class="button button-primary button-wide" type="submit">Create responder account <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="auth-divider"><span>OR</span></div>
+        <button id="auth-mode-toggle" class="text-button" type="button">Create a responder account</button>
+        <p id="auth-message" class="form-message" role="status" aria-live="polite"></p>
+        <p class="auth-footnote">Official accounts are created by an authorized official. Aegis never lets public registration choose an elevated role.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand brand-dark" href="#overview" aria-label="Aegis overview"><span class="brand-mark">A</span><span>AEGIS<span class="brand-sub">RESPONSE NETWORK</span></span></a>
+      <p class="nav-caption">OPERATIONS</p>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-button active" data-view="overview"><span class="nav-icon">▦</span>Overview</button>
+        <button class="nav-button" data-view="incidents"><span class="nav-icon">◎</span>Incidents<span id="incident-nav-count" class="nav-count">0</span></button>
+        <button class="nav-button" data-view="resources"><span class="nav-icon">▤</span>Rescue assets</button>
+        <button class="nav-button" data-view="responses"><span class="nav-icon">↗</span>Field responses<span id="response-nav-count" class="nav-count">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="pulse-dot"></span><div><strong>Gateway session</strong><small id="sidebar-role">Connecting…</small></div></div>
+        <button id="logout-button" class="nav-button logout-button"><span class="nav-icon">⇥</span>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>AEGIS</span><span class="slash">/</span><strong id="page-breadcrumb">Overview</strong></div>
+        <div class="topbar-actions">
+          <span id="gateway-indicator" class="connection-pill"><span class="pulse-dot"></span><span>Checking gateway</span></span>
+          <button id="refresh-button" class="icon-button" type="button" title="Refresh data" aria-label="Refresh data">↻</button>
+          <div class="user-chip"><span id="user-initials" class="avatar">—</span><span><strong id="user-name">Responder</strong><small id="user-role">ROLE</small></span></div>
+        </div>
+      </header>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <section id="page-overview" class="page active">
+        <div class="page-heading">
+          <div><p class="eyebrow">LIVE OPERATIONS</p><h1>Good day, <span id="greeting-name">Responder</span></h1><p class="muted">A coordinated view of current incidents, available assets, and field activity.</p></div>
+          <button class="button button-primary" data-open-incident type="button">＋ Report incident</button>
+        </div>
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-red">◎</span><span class="metric-caption">NEEDS ATTENTION</span></div><strong id="metric-open" class="metric-value">—</strong><span class="metric-label">Open incidents</span><span id="metric-critical" class="metric-foot">Loading priority cases</span></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-teal">▤</span><span class="metric-caption">RESOURCE CAPACITY</span></div><strong id="metric-assets" class="metric-value">—</strong><span class="metric-label">Units available</span><span id="metric-assets-foot" class="metric-foot">Across registered assets</span></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-blue">↗</span><span class="metric-caption">FIELD ACTIVITY</span></div><strong id="metric-active" class="metric-value">—</strong><span class="metric-label">Active responses</span><span id="metric-active-foot" class="metric-foot">Dispatches not yet closed</span></article>
+          <article class="metric-card metric-card-dark"><div class="metric-top"><span class="metric-icon icon-gold">⌁</span><span class="metric-caption">DISCOVERY</span></div><strong id="metric-services" class="metric-value">—</strong><span class="metric-label">Services registered</span><span class="metric-foot">Found through Eureka</span></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel panel-wide">
+            <div class="panel-heading"><div><p class="eyebrow">PRIORITY QUEUE</p><h2>Recent incidents</h2></div><button class="text-button" data-go-view="incidents" type="button">View all <span aria-hidden="true">→</span></button></div>
+            <div id="priority-incidents" class="priority-list"><div class="empty-state">Loading incidents…</div></div>
+          </article>
+          <article class="panel service-panel">
+            <div class="panel-heading"><div><p class="eyebrow">SERVICE DISCOVERY</p><h2>Platform services</h2></div><span class="live-label"><span class="pulse-dot"></span>LIVE</span></div>
+            <div id="service-grid" class="service-list"><div class="empty-state">Waiting for Eureka…</div></div>
+            <p class="panel-note">Presence here means Eureka has a registered instance; it is not a deep dependency health check.</p>
+          </article>
+          <article class="panel panel-wide">
+            <div class="panel-heading"><div><p class="eyebrow">DISPATCH MONITOR</p><h2>Active field responses</h2></div><button class="text-button" data-go-view="responses" type="button">Open tracker <span aria-hidden="true">→</span></button></div>
+            <div id="overview-responses" class="response-strip"><div class="empty-state">Loading responses…</div></div>
+          </article>
+          <article class="panel token-panel">
+            <div class="panel-heading"><div><p class="eyebrow">AUTHENTICATED SESSION</p><h2>Access token</h2></div><span class="token-lock">⌑</span></div>
+            <p class="panel-note">Short-lived JWT used by the Gateway and services to authorize this session.</p>
+            <div class="token-box"><code id="token-preview">••••••••••••••••••••••••</code><button id="toggle-token" type="button" class="icon-button" aria-label="Reveal token">◉</button></div>
+            <div class="token-actions"><span id="token-expiry">Expires in —</span><button id="copy-token" type="button" class="text-button">Copy token</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="page-incidents" class="page">
+        <div class="page-heading"><div><p class="eyebrow">INCIDENT REPORTING</p><h1>Incident register</h1><p class="muted">Review incoming reports and prioritize by severity and status.</p></div><button class="button button-primary" data-open-incident type="button">＋ Report incident</button></div>
+        <article class="panel table-panel">
+          <div class="table-toolbar"><div><h2>All incidents</h2><span id="incident-table-count" class="muted">0 records</span></div><label class="filter-control">Status<select id="incident-filter"><option value="ALL">All statuses</option><option>REPORTED</option><option>CONFIRMED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select></label></div>
+          <div class="table-scroll"><table><thead><tr><th>Incident</th><th>Severity</th><th>Location</th><th>Reported</th><th>Status</th><th>Actions</th></tr></thead><tbody id="incident-rows"><tr><td colspan="6" class="empty-state">Loading incidents…</td></tr></tbody></table></div>
+        </article>
+      </section>
+
+      <section id="page-resources" class="page">
+        <div class="page-heading"><div><p class="eyebrow">RESCUE RESOURCE MANAGEMENT</p><h1>Assets by deployment zone</h1><p class="muted">Available units update as dispatches reserve and return equipment.</p></div><button id="new-resource-button" class="button button-primary official-only" type="button">＋ Add resource</button></div>
+        <div id="resource-summary" class="resource-summary"></div>
+        <article class="panel table-panel"><div class="table-toolbar"><div><h2>Resource inventory</h2><span id="resource-table-count" class="muted">0 records</span></div><span class="inventory-legend"><span class="pulse-dot"></span>Available quantity is dispatchable stock</span></div><div class="table-scroll"><table><thead><tr><th>Asset</th><th>Category</th><th>Deployment zone</th><th>Availability</th><th>Actions</th></tr></thead><tbody id="resource-rows"><tr><td colspan="5" class="empty-state">Loading resources…</td></tr></tbody></table></div></article>
+      </section>
+
+      <section id="page-responses" class="page">
+        <div class="page-heading"><div><p class="eyebrow">FIELD COORDINATION</p><h1>Response workflow</h1><p class="muted">Dispatch a resource and track each status change through completion.</p></div></div>
+        <div class="workflow-layout">
+          <article class="panel dispatch-panel"><div class="panel-heading"><div><p class="eyebrow">NEW DISPATCH</p><h2>Assign a field team</h2></div><span class="dispatch-symbol">↗</span></div>
+            <form id="dispatch-form" class="form-stack">
+              <label>Incident<select id="dispatch-incident" name="incidentId" required><option value="">Choose an open incident</option></select></label>
+              <label>Rescue resource<select id="dispatch-resource" name="resourceId" required><option value="">Choose available stock</option></select></label>
+              <div class="form-row"><label>Quantity<input name="quantity" type="number" min="1" value="1" required></label><label>Responder / team<input name="responderName" required maxlength="80" placeholder="North Team 1"></label></div>
+              <button id="dispatch-submit" class="button button-primary button-wide" type="submit">Dispatch resource <span aria-hidden="true">→</span></button>
+              <p class="form-hint">A dispatch verifies the incident, reserves stock, saves the workflow, and marks the incident in progress.</p>
+            </form>
+          </article>
+          <article class="panel flow-panel"><p class="eyebrow">RESPONSE LIFECYCLE</p><h2>From report to resolution</h2><div class="flow-steps"><span>DISPATCHED</span><i>→</i><span>EN_ROUTE</span><i>→</i><span>ON_SCENE</span><i>→</i><span>COMPLETED</span></div><p class="panel-note">Cancellation is available before a response reaches a terminal status. Reserved units are released on completion or cancellation.</p></article>
+        </div>
+        <article class="panel table-panel response-table-panel"><div class="table-toolbar"><div><h2>Response ledger</h2><span id="response-table-count" class="muted">0 records</span></div><label class="filter-control">Incident ID<input id="response-filter" type="number" min="1" placeholder="All incidents"></label></div><div class="table-scroll"><table><thead><tr><th>Dispatch</th><th>Incident</th><th>Resource</th><th>Team</th><th>Quantity</th><th>Status</th><th>Next action</th></tr></thead><tbody id="response-rows"><tr><td colspan="7" class="empty-state">Loading responses…</td></tr></tbody></table></div></article>
+      </section>
+
+      <footer class="app-footer"><span>AEGIS · Emergency Incident Response & Rescue Allocation</span><span id="footer-clock">Local operations</span></footer>
+    </main>
+  </div>
+
+  <dialog id="incident-dialog" class="form-dialog">
+    <form id="incident-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">INCIDENT REPORT</p><h2 id="incident-dialog-title">Report an incident</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <label>Incident title<input name="title" required maxlength="120" placeholder="Flash flooding near North Bridge"></label>
+      <div class="form-row"><label>Category<input name="category" required maxlength="60" placeholder="FLOOD"></label><label>Severity<select name="severity" required><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option></select></label></div>
+      <label>Location<input name="location" required maxlength="180" placeholder="North Bridge, Sector 4"></label>
+      <label>Description<textarea name="description" required maxlength="2000" rows="3" placeholder="Describe the hazard, people affected, and immediate needs."></textarea></label>
+      <label>Reporter / control room<input name="reporterName" required maxlength="80" placeholder="Emergency Control Room"></label>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save incident</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="resource-dialog" class="form-dialog">
+    <form id="resource-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">RESCUE INVENTORY</p><h2 id="resource-dialog-title">Add rescue resource</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <label>Resource name<input name="name" required maxlength="120" placeholder="North Rescue Boat Team"></label>
+      <div class="form-row"><label>Category<select name="category" required><option>RESCUE_BOAT</option><option>AMBULANCE</option><option>MEDICAL_KIT</option><option>RESCUE_TEAM</option><option>HELICOPTER</option><option>WATER_PUMP</option><option>OTHER</option></select></label><label>Deployment zone<input name="deploymentZone" required maxlength="120" placeholder="North"></label></div>
+      <label>Description<textarea name="description" maxlength="1000" rows="2" placeholder="Equipment and crew notes"></textarea></label>
+      <label>Total quantity<input name="totalQuantity" type="number" min="1" required value="1"></label>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save resource</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

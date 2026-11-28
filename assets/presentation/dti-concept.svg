@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Design Thinking and Innovation applied to Aegis</title>
+  <desc id="desc">Five stages connect emergency responder needs to a prototype and future stakeholder feedback.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101a2d"/>
+      <stop offset="1" stop-color="#182b43"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#07111e" flood-opacity="0.28"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1 1 L10 6 L1 11 Z" fill="#8da8c3"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1500" cy="90" r="180" fill="#22b8a6" opacity="0.07"/>
+  <circle cx="90" cy="840" r="220" fill="#f5a623" opacity="0.06"/>
+
+  <text x="80" y="90" fill="#f4f7fb" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="48" font-weight="700">Design Thinking &amp; Innovation</text>
+  <text x="82" y="136" fill="#b8c7d9" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="23">From field needs to a testable emergency coordination prototype</text>
+
+  <g font-family="Inter, Aptos, Segoe UI, sans-serif">
+    <path d="M342 350 H360" stroke="#8da8c3" stroke-width="4" marker-end="url(#arrow)"/>
+    <path d="M638 350 H656" stroke="#8da8c3" stroke-width="4" marker-end="url(#arrow)"/>
+    <path d="M934 350 H952" stroke="#8da8c3" stroke-width="4" marker-end="url(#arrow)"/>
+    <path d="M1230 350 H1248" stroke="#8da8c3" stroke-width="4" marker-end="url(#arrow)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="76" y="190" width="266" height="340" rx="22" fill="#ffffff"/>
+      <rect x="372" y="190" width="266" height="340" rx="22" fill="#ffffff"/>
+      <rect x="668" y="190" width="266" height="340" rx="22" fill="#ffffff"/>
+      <rect x="964" y="190" width="266" height="340" rx="22" fill="#ffffff"/>
+      <rect x="1260" y="190" width="266" height="340" rx="22" fill="#ffffff"/>
+    </g>
+
+    <g>
+      <circle cx="116" cy="235" r="23" fill="#148f86"/><text x="116" y="243" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">1</text>
+      <text x="104" y="294" fill="#14243a" font-size="27" font-weight="700">Empathize</text>
+      <text x="104" y="340" fill="#42566e" font-size="19"><tspan x="104" dy="0">Listen to field teams</tspan><tspan x="104" dy="29">and control rooms:</tspan><tspan x="104" dy="29">what do they need</tspan><tspan x="104" dy="29">during a fast-moving</tspan><tspan x="104" dy="29">incident?</tspan></text>
+      <rect x="104" y="485" width="172" height="27" rx="13" fill="#e5f5f2"/><text x="190" y="504" text-anchor="middle" fill="#14766f" font-size="13" font-weight="700">STAKEHOLDER NEEDS</text>
+    </g>
+
+    <g>
+      <circle cx="412" cy="235" r="23" fill="#2271b1"/><text x="412" y="243" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">2</text>
+      <text x="400" y="294" fill="#14243a" font-size="27" font-weight="700">Define</text>
+      <text x="400" y="340" fill="#42566e" font-size="19"><tspan x="400" dy="0">Keep four facts</tspan><tspan x="400" dy="29">aligned: incident</tspan><tspan x="400" dy="29">location, urgency,</tspan><tspan x="400" dy="29">available capacity,</tspan><tspan x="400" dy="29">and response status.</tspan></text>
+      <rect x="400" y="485" width="172" height="27" rx="13" fill="#e8f1fa"/><text x="486" y="504" text-anchor="middle" fill="#1f639b" font-size="13" font-weight="700">CLEAR PROBLEM</text>
+    </g>
+
+    <g>
+      <circle cx="708" cy="235" r="23" fill="#8c63c7"/><text x="708" y="243" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">3</text>
+      <text x="696" y="294" fill="#14243a" font-size="27" font-weight="700">Ideate</text>
+      <text x="696" y="340" fill="#42566e" font-size="19"><tspan x="696" dy="0">Give each capability</tspan><tspan x="696" dy="29">a clear service and</tspan><tspan x="696" dy="29">data owner, while a</tspan><tspan x="696" dy="29">shared gateway keeps</tspan><tspan x="696" dy="29">the workflow coherent.</tspan></text>
+      <rect x="696" y="485" width="172" height="27" rx="13" fill="#f0eafa"/><text x="782" y="504" text-anchor="middle" fill="#6e4ca4" font-size="13" font-weight="700">SERVICE CONCEPT</text>
+    </g>
+
+    <g>
+      <circle cx="1004" cy="235" r="23" fill="#d98316"/><text x="1004" y="243" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">4</text>
+      <text x="992" y="294" fill="#14243a" font-size="27" font-weight="700">Prototype</text>
+      <text x="992" y="340" fill="#42566e" font-size="19"><tspan x="992" dy="0">Build the flow with</tspan><tspan x="992" dy="29">JWT roles, Eureka,</tspan><tspan x="992" dy="29">API Gateway, separate</tspan><tspan x="992" dy="29">PostgreSQL databases,</tspan><tspan x="992" dy="29">and dispatch tracking.</tspan></text>
+      <rect x="992" y="485" width="172" height="27" rx="13" fill="#fff1df"/><text x="1078" y="504" text-anchor="middle" fill="#aa6410" font-size="13" font-weight="700">WORKING SYSTEM</text>
+    </g>
+
+    <g>
+      <circle cx="1300" cy="235" r="23" fill="#c14c60"/><text x="1300" y="243" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">5</text>
+      <text x="1288" y="294" fill="#14243a" font-size="27" font-weight="700">Test &amp; learn</text>
+      <text x="1288" y="340" fill="#42566e" font-size="19"><tspan x="1288" dy="0">Repeat the end-to-end</tspan><tspan x="1288" dy="29">demo, collect genuine</tspan><tspan x="1288" dy="29">stakeholder feedback,</tspan><tspan x="1288" dy="29">then revise priorities.</tspan></text>
+      <rect x="1288" y="485" width="190" height="27" rx="13" fill="#fbe9ec"/><text x="1383" y="504" text-anchor="middle" fill="#9d3f50" font-size="13" font-weight="700">FEEDBACK PENDING</text>
+    </g>
+  </g>
+
+  <rect x="76" y="595" width="1448" height="190" rx="24" fill="#203650" stroke="#38536f" stroke-width="2"/>
+  <text x="112" y="647" fill="#7de0d1" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="18" font-weight="700" letter-spacing="1.2">AEGIS INNOVATION</text>
+  <text x="112" y="688" fill="#f4f7fb" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="23" font-weight="600">Dispatch reserves the selected inventory; completion returns that exact allocation.</text>
+  <line x1="112" y1="716" x2="1488" y2="716" stroke="#46607a" stroke-width="2"/>
+  <text x="112" y="755" fill="#c1cedc" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="18">Questionnaire prepared. No survey results are claimed until real responses are collected.</text>
+
+  <text x="80" y="848" fill="#91a5bc" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="16">Aegis • PS045 Emergency Incident Response &amp; Rescue Resource Allocation System</text>
+  <text x="1520" y="848" text-anchor="end" fill="#91a5bc" font-family="Inter, Aptos, Segoe UI, sans-serif" font-size="16">Problem → prototype → feedback</text>
+</svg>
