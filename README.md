@@ -2,6 +2,8 @@
 
 A Spring Cloud microservices project for PS045. It records emergencies, tracks rescue inventory, and coordinates response dispatches. The repository is a Maven multi-module project and imports into Spring Tool Suite (STS) as one existing Maven project.
 
+**Public source repository:** [PmdSarfarazKhan/ps045-aegis-emergency-response](https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response)
+
 For a quick presentation overview and viva answers, see [VIVA_GUIDE.md](VIVA_GUIDE.md). Rubric evidence and the stakeholder questionnaire/article draft are in [`docs/`](docs/).
 
 ## Runtime versions

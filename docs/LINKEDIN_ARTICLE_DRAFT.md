@@ -1,6 +1,6 @@
 # LinkedIn Article Draft — Aegis Emergency Response Coordination
 
-> **Draft only.** No survey responses have been collected, this article has not been published, and no public repository link is available yet. The course-specific expansion “DTI” is interpreted as **Design Thinking and Innovation**; confirm that this matches the faculty's terminology. Replace the repository placeholder only with a real public project URL.
+> **Draft only.** No survey responses have been collected and this article has not been published. The public repository is available at the link below. The course-specific expansion “DTI” is interpreted as **Design Thinking and Innovation**; confirm that this matches the faculty's terminology. Personalize the article to reflect your contribution and disclose AI assistance according to your course requirements before publishing.
 
 ## From disconnected emergency updates to one coordinated response view
 
@@ -33,15 +33,19 @@ Aegis contains an Auth Service, Incident Service, Resource Service, Response Ser
 
 The local dashboard is available through the Gateway. A reviewer can log in, report an incident, register a rescue asset as an official, dispatch units, advance the response status, and inspect service registrations. A second service instance can be started on a different port to demonstrate discovery and client-side load balancing.
 
+### Local technical validation
+
+On 29 November 2026, the Maven test run passed all five automated tests with no failures. Packaging then produced executable JARs for all six services. In the running local stack, all six actuator health endpoints returned HTTP 200, Eureka listed the Gateway and four business services, the dashboard returned HTTP 200, and a protected incident request without a bearer token returned HTTP 401. These checks demonstrate local technical behavior; they do not replace field research or production readiness review.
+
 ### What this prototype does not claim
 
 Aegis is an academic prototype, not a production or certified emergency dispatch system. Its workflow is synchronous and does not provide distributed ACID transactions; a downstream failure during compensation may need reconciliation. The local Eureka count is registration evidence, not a deep health check. There is no hosted deployment, live GPS, offline mode, message broker, or completed stakeholder study at this stage.
 
 ### Next steps
 
-The next iteration is to collect voluntary stakeholder feedback, document the real results and limitations, improve usability based on what participants report, exercise failure scenarios, and publish the code with a verified repository URL. For real emergency use, the system would need formal safety, privacy, security, reliability, and operational review.
+The next iteration is to collect voluntary stakeholder feedback, document the real results and limitations, improve usability based on what participants report, and exercise failure scenarios. For real emergency use, the system would need formal safety, privacy, security, reliability, and operational review.
 
-**Project repository:** `[Add the verified public GitHub URL after publication]`
+**Project repository:** https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response
 
 **Project review:** PS045 — Emergency Incident Response & Rescue Resource Allocation System
 

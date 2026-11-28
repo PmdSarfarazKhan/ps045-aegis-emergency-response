@@ -7,7 +7,7 @@ This matrix maps each rubric row to inspectable evidence and a reproducible revi
 | 1. Problem Analysis and Requirement Specification | [`PROBLEM_ANALYSIS.md`](PROBLEM_ANALYSIS.md), FR/NFR acceptance criteria, constraints and limitations | Explain coordination failure and show a requirement being met by incident report → dispatch → inventory return | Deep analysis, complete structure (Level 1 target) |
 | 2. Microservice Identification and Service Discovery | [`ARCHITECTURE.md`](ARCHITECTURE.md), six Maven modules, Eureka client configs, independent schemas | Open Eureka, identify service boundaries/data ownership; run a second instance on a distinct port | Highly modular design (Level 1 target) |
 | 3. API Gateway Configuration | `api-gateway` routes/security, dashboard at `http://localhost:8090`, Gateway filter | Show root dashboard, login, protected API; test missing token gets 401; inspect `lb://` routes | Optimized and secure configuration (Level 1 target, subject to local demo) |
-| 4. LinkedIn Article with DTI Concepts and Review | [`LINKEDIN_ARTICLE_DRAFT.md`](LINKEDIN_ARTICLE_DRAFT.md), [`STAKEHOLDER_QUESTIONNAIRE.md`](STAKEHOLDER_QUESTIONNAIRE.md), architecture and repo link placeholder | Present problem, stakeholder-centered design, innovation/DTI mapping, prototype, limitations and next research; collect real survey responses before stating findings | DTI concepts clearly listed (Level 2 target). Level 1 requires publishing and a public repository link; this draft is not published and no repo link is claimed. |
+| 4. LinkedIn Article with DTI Concepts and Review | [`LINKEDIN_ARTICLE_DRAFT.md`](LINKEDIN_ARTICLE_DRAFT.md), [`STAKEHOLDER_QUESTIONNAIRE.md`](STAKEHOLDER_QUESTIONNAIRE.md), architecture and [public GitHub repository](https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response) | Present problem, stakeholder-centered design, innovation/DTI mapping, prototype, limitations and next research; publish the reviewed article and collect genuine survey responses before stating findings | The public project link and DTI concepts are ready. Article publication and survey results remain pending, so Level 1 is not yet complete. |
 
 ## Supporting evidence
 
@@ -20,12 +20,9 @@ This matrix maps each rubric row to inspectable evidence and a reproducible revi
 ## Evidence status to state accurately
 
 - The project is a local prototype; no cloud deployment has been performed.
-- Eclipse Maven `verify` completed successfully on 2026-11-28. The five auth, incident, resource-allocation, response-status, and response-workflow tests passed (0 failures, 0 errors).
-- All six local services returned actuator health `UP`; Eureka showed five registered clients (Auth, Incident, Resource, Response, and Gateway).
-- Live Gateway check returned `401` for an incident request without a token; official login issued a JWT and the same authenticated read returned `200`.
-- Live role check registered a responder, issued its JWT, and returned `403` when that responder tried to create rescue inventory.
-- A Gateway-driven PostgreSQL demo persisted incident 2 as `RESOLVED`, response 1 as `COMPLETED`, and resource 1 with all 3 units available after its allocation was released.
-- Rerun the build and tests after importing the project into another environment.
-- The questionnaire has been prepared; participants and results are pending.
-- The LinkedIn article has been drafted only. Do not present it as published.
-- A public GitHub repository URL must be inserted only after the repository is created and made public by its owner.
+- `mvn test` completed successfully on 2026-11-29 using Java 21.0.7. Five tests passed across auth, incident, resource allocation, response status, and response workflow (0 failures, 0 errors).
+- `mvn package -DskipTests` then packaged executable JARs for all six services. Tests were skipped in this packaging run; the preceding `mvn test` run is the test evidence.
+- All six local actuator health endpoints returned HTTP 200; Eureka listed five registered clients (Auth, Incident, Resource, Response, and Gateway).
+- The Gateway dashboard returned HTTP 200, and a request to the protected incident route without a token returned HTTP 401.
+- The questionnaire has been prepared; participants and results are pending. Do not report survey findings or imply completion.
+- The LinkedIn article remains a draft. It now contains the public project URL, but publication is still pending.
