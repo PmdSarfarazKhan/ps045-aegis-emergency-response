@@ -15,7 +15,13 @@ foreach ($entry in $instances) {
     if (-not $process) { Write-Host "$($entry.Name) is already stopped."; continue }
     if ($process.Path -ne $entry.JavaPath) { Write-Warning "Skipped PID $($entry.ProcessId): it is not the recorded Java process."; continue }
     try {
-        $expectedStart = [datetime]::Parse($entry.StartTimeUtc).ToLocalTime()
+        $recordedStart = $entry.StartTimeUtc
+        if ($recordedStart -is [datetime]) {
+            $expectedStart = $recordedStart.ToLocalTime()
+        }
+        else {
+            $expectedStart = [datetimeoffset]::Parse([string]$recordedStart, [Globalization.CultureInfo]::InvariantCulture).LocalDateTime
+        }
         if ([Math]::Abs(($process.StartTime - $expectedStart).TotalSeconds) -ge 5) {
             Write-Warning "Skipped PID $($entry.ProcessId): its start time does not match the recorded Aegis process."
             continue

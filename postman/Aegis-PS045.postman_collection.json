@@ -140,6 +140,68 @@
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resource management requires OFFICIAL role', function () { pm.response.to.have.status(403); });"] } }]
         }
       ]
+    },
+    {
+      "name": "06 - Load Balancing",
+      "description": "Repeat these reads while Eureka lists INCIDENT-SERVICE on ports 8082 and 8085.",
+      "item": [
+        {
+          "name": "Load-balanced incident read 1",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 1 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 2",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 2 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 3",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 3 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 4",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 4 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 5",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 5 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 6",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 6 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 7",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 7 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Load-balanced incident read 8",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident list request 8 succeeds through Gateway', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "07 - Optional CRUD Cleanup",
+      "description": "Run only after you have captured the completed workflow and database evidence.",
+      "item": [
+        {
+          "name": "Delete demo incident",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/incidents/{{incidentId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Incident is deleted', function () { pm.response.to.have.status(204); });"] } }]
+        },
+        {
+          "name": "Delete demo rescue resource",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/resources/{{resourceId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resource is deleted', function () { pm.response.to.have.status(204); });"] } }]
+        }
+      ]
     }
   ]
 }

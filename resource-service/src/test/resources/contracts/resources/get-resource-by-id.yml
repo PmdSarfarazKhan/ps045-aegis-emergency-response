@@ -1,0 +1,17 @@
+description: Resource consumers can retrieve the stable rescue inventory representation by id
+request:
+  method: GET
+  url: /api/resources/21
+response:
+  status: 200
+  body:
+    id: 21
+    name: North rescue boat
+    category: RESCUE_BOAT
+    description: Boat and trained crew
+    deploymentZone: North
+    totalQuantity: 3
+    availableQuantity: 3
+    active: true
+    createdAt: "2026-11-29T00:00:00Z"
+    updatedAt: "2026-11-29T00:00:00Z"

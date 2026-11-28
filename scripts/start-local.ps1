@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [switch]$IncludeIncidentReplica
+)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -11,6 +13,10 @@ $services = @(
     [pscustomobject]@{ Name = 'response-service'; Port = 8084; Database = 'aegis_response'; Jar = 'response-service\target\response-service-1.0.0-exec.jar' },
     [pscustomobject]@{ Name = 'api-gateway'; Port = 8090; Database = $null; Jar = 'api-gateway\target\api-gateway-1.0.0-exec.jar' }
 )
+
+if ($IncludeIncidentReplica) {
+    $services += [pscustomobject]@{ Name = 'incident-service'; Port = 8085; Database = 'aegis_incident'; Jar = 'incident-service\target\incident-service-1.0.0-exec.jar' }
+}
 
 $java = (Get-Command java -ErrorAction SilentlyContinue).Source
 if (-not $java) { throw 'Java was not found on PATH. Install a JDK 17 or later, then reopen PowerShell.' }
@@ -118,12 +124,14 @@ try {
         $stdout = Join-Path $logDirectory "$($service.Name).out.log"
         $stderr = Join-Path $logDirectory "$($service.Name).err.log"
         $process = Start-Process -FilePath $java -ArgumentList "-jar `"$jarPath`"" -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $startedProcess = Get-Process -Id $process.Id -ErrorAction Stop
+        $resolvedJavaPath = if ($startedProcess.Path) { $startedProcess.Path } else { $java }
         $started.Add([pscustomobject]@{
             Name = $service.Name
             Port = $service.Port
             ProcessId = $process.Id
             StartTimeUtc = $process.StartTime.ToUniversalTime().ToString('o')
-            JavaPath = $java
+            JavaPath = $resolvedJavaPath
             JarPath = $jarPath
             Stdout = $stdout
             Stderr = $stderr
@@ -156,7 +164,13 @@ catch {
         $process = Get-Process -Id $entry.ProcessId -ErrorAction SilentlyContinue
         if ($process -and $process.Path -eq $entry.JavaPath) {
             try {
-                $expectedStart = [datetime]::Parse($entry.StartTimeUtc).ToLocalTime()
+                $recordedStart = $entry.StartTimeUtc
+                if ($recordedStart -is [datetime]) {
+                    $expectedStart = $recordedStart.ToLocalTime()
+                }
+                else {
+                    $expectedStart = [datetimeoffset]::Parse([string]$recordedStart, [Globalization.CultureInfo]::InvariantCulture).LocalDateTime
+                }
                 if ([Math]::Abs(($process.StartTime - $expectedStart).TotalSeconds) -lt 5) { Stop-Process -Id $entry.ProcessId -Force }
             }
             catch { }

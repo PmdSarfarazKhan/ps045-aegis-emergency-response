@@ -70,7 +70,7 @@ The same `JWT_SECRET` must be present in Auth, Gateway, Incident, Resource, and 
 5. Visit [Eureka at http://localhost:8761](http://localhost:8761). The four business services and gateway should appear as registered applications. Open the Aegis operator dashboard at `http://localhost:8090`; APIs are served through the same Gateway at `http://localhost:8090/api/...`.
 6. Sign in with the official account configured through `INITIAL_OFFICIAL_USERNAME` and `INITIAL_OFFICIAL_PASSWORD`, or create a responder account from the sign-in screen. The dashboard supports incident reporting, asset administration for officials, dispatch workflow updates, service-registration visibility, and a masked JWT view.
 
-For load-balancing evidence, launch a second Incident or Resource service with the same module and `SERVER_PORT=8085` (use a separate STS launch configuration). It registers under the same service ID. Gateway routes and Response Service's load-balanced client can then select either healthy instance. Avoid launching two instances on the same port. The dashboard's Eureka panel shows instance registration counts; it is registry visibility, not a deep health probe.
+For the review load-balancing demo, run `scripts/start-local.ps1 -IncludeIncidentReplica` to start a second Incident Service instance on port `8085`. The launcher gives both Incident instances the same database, Eureka registry, and JWT signing key. Eureka and the dashboard then show two `INCIDENT-SERVICE` instances. Send repeated `GET /api/incidents` requests through the Gateway (`lb://incident-service`). The Gateway and Response Service both use logical service IDs with Spring Cloud LoadBalancer. For STS, launch `IncidentServiceApplication` a second time on port `8085`, with the same `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `EUREKA_URL` environment values. Avoid launching two instances on the same port. Eureka registration shows availability to discovery; it is not a deep dependency health probe.
 
 ### Run from the command line
 
@@ -94,9 +94,15 @@ From this project directory, with Maven 3.9+ and Java 17+ available:
 mvn clean verify
 ```
 
-The tests use in-memory H2 databases, so Maven tests do not need PostgreSQL or Docker. They cover authentication registration/login, incident API persistence, resource allocation, and response status transitions. To run only one module with its required shared module, use `mvn -pl incident-service -am test` (replace `incident-service` as needed).
+The tests use in-memory H2 databases, so Maven tests do not need PostgreSQL or Docker. They are organized by testing level:
 
-The public repository also runs `mvn clean verify` through GitHub Actions on pushes and pull requests targeting `main`.
+- **Unit:** Incident and rescue-resource domain rules, and response-state transitions (`IncidentDomainTest`, `RescueResourceDomainTest`, `ResponseStatusTest`).
+- **Integration:** Auth registration/login, Incident persistence, Resource allocation, and Response orchestration against H2 (`*IntegrationTest`).
+- **Contract:** Spring Cloud Contract verifies the Incident and Resource HTTP create/read provider contracts from YAML under each service's `src/test/resources/contracts`; `ServiceContractTest` checks the JSON fields Response Service sends to and reads from those downstream APIs.
+
+`mvn clean verify` generates and runs the provider contract tests as part of Maven verification. To run a module and required shared modules, use `mvn -pl incident-service -am verify` (replace `incident-service` as needed).
+
+The public repository also runs `mvn clean verify` through GitHub Actions on pushes and pull requests targeting `main`. Show the CI result for the latest pushed commit after it completes.
 
 ## API demo
 
@@ -150,7 +156,14 @@ Without a token, a protected gateway route returns `401`. A responder token can 
 
 ## Postman collection
 
-Import `postman/Aegis-PS045.postman_collection.json` and `postman/Aegis-Local.postman_environment.json` into Postman, then select the **Aegis Local** environment. Set `officialUsername` and `officialPassword` to the initial official credentials you entered when starting the services. Keep those values and the environment file private. Run the **Aegis PS045 End-to-End Review** collection in order. The login request saves the returned JWT to the active environment; later requests use it to show incident/resource CRUD, authorization, dispatch, status changes, and final database-backed values through the Gateway. The optional responder-role folder creates a fresh responder for its access-control check; set `responderPassword` to a private value of at least 12 characters first.
+Import `postman/Aegis-PS045.postman_collection.json` and `postman/Aegis-Local.postman_environment.json` into Postman, then select the **Aegis Local** environment. Set `officialUsername` and `officialPassword` to the official credentials configured locally. Keep those values and the environment file private. Run the **Aegis PS045 End-to-End Review** collection in order. The login request saves the returned JWT to the active environment; later requests use it to show incident/resource create, read, update, authorization, dispatch, status changes, and final database-backed values through the Gateway. **06 — Load Balancing** sends eight incident list requests through `lb://incident-service`; keep both Incident instances registered in Eureka. The **07 — Optional CRUD Cleanup** folder contains DELETE requests; run it after saving the demonstration evidence. The responder-role folder creates a fresh responder for its access-control check; set `responderPassword` to a private value of at least 12 characters first.
+
+## Review 3 checklist
+
+- Review walkthrough: [`docs/HACKATHON_REVIEW_3_GUIDE.md`](docs/HACKATHON_REVIEW_3_GUIDE.md)
+- Rubric mapping and evidence: [`docs/RUBRIC_TRACEABILITY.md`](docs/RUBRIC_TRACEABILITY.md)
+- GitHub repository: <https://github.com/PmdSarfarazKhan/ps045-aegis-emergency-response>
+- LinkedIn article: [`docs/LINKEDIN_ARTICLE_DRAFT.md`](docs/LINKEDIN_ARTICLE_DRAFT.md) is a draft. Publish it from the author's LinkedIn account, then place the resulting public article URL in the course portal's LinkedIn field; do not submit the GitHub draft file as a LinkedIn article link.
 
 ## API summary
 

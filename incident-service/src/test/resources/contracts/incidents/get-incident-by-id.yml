@@ -1,0 +1,17 @@
+description: Incident consumers can retrieve the stable incident representation by id
+request:
+  method: GET
+  url: /api/incidents/42
+response:
+  status: 200
+  body:
+    id: 42
+    title: Riverside flood
+    description: Rising water near homes
+    category: FLOOD
+    location: North Bridge
+    severity: HIGH
+    status: REPORTED
+    reporterName: Control Room
+    createdAt: "2026-11-29T00:00:00Z"
+    updatedAt: "2026-11-29T00:00:00Z"

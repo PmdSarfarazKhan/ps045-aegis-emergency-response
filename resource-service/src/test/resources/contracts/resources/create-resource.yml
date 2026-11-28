@@ -1,0 +1,25 @@
+description: Resource consumers can register new rescue inventory
+request:
+  method: POST
+  url: /api/resources
+  headers:
+    Content-Type: application/json
+  body:
+    name: North rescue boat
+    category: RESCUE_BOAT
+    description: Boat and trained crew
+    deploymentZone: North
+    totalQuantity: 3
+response:
+  status: 201
+  body:
+    id: 21
+    name: North rescue boat
+    category: RESCUE_BOAT
+    description: Boat and trained crew
+    deploymentZone: North
+    totalQuantity: 3
+    availableQuantity: 3
+    active: true
+    createdAt: "2026-11-29T00:00:00Z"
+    updatedAt: "2026-11-29T00:00:00Z"

@@ -1,0 +1,26 @@
+description: Incident consumers can submit a validated flood report
+request:
+  method: POST
+  url: /api/incidents
+  headers:
+    Content-Type: application/json
+  body:
+    title: Riverside flood
+    description: Rising water near homes
+    category: FLOOD
+    location: North Bridge
+    severity: HIGH
+    reporterName: Control Room
+response:
+  status: 201
+  body:
+    id: 42
+    title: Riverside flood
+    description: Rising water near homes
+    category: FLOOD
+    location: North Bridge
+    severity: HIGH
+    status: REPORTED
+    reporterName: Control Room
+    createdAt: "2026-11-29T00:00:00Z"
+    updatedAt: "2026-11-29T00:00:00Z"
