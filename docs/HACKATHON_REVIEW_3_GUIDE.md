@@ -31,9 +31,9 @@ Explain the three layers:
 | --- | --- | --- |
 | Unit | `IncidentDomainTest`, `RescueResourceDomainTest`, `ResponseStatusTest` | Initial incident state, quantity reservation/release limits, and legal response transitions |
 | Integration | `AuthApiIntegrationTest`, `IncidentApiIntegrationTest`, `ResourceAllocationIntegrationTest`, `ResponseWorkflowIntegrationTest` | Spring endpoints, persistence, security, allocation, and cross-service workflow with H2 |
-| Contract | YAML under `incident-service/src/test/resources/contracts` and `resource-service/src/test/resources/contracts`; `ServiceContractTest` in Response Service | Stable HTTP request/response shapes and downstream JSON fields used by the consumer |
+| Contract | `IncidentProviderContractTest` and `ResourceProviderContractTest` exercise the provider controllers with MockMvc; matching YAML examples are under each service's `src/test/resources/contracts`. `ServiceContractTest` in Response Service checks the consumer's wire JSON. | Provider status codes and JSON fields remain compatible with callers; Response Service keeps using the agreed downstream fields. |
 
-The two provider modules use Spring Cloud Contract to generate and run MockMvc contract tests during `verify`. The integration tests use H2; the live demonstration uses PostgreSQL. Show the **Maven CI** result for the latest pushed commit after it completes.
+The provider and consumer contract tests run with JUnit as part of `verify`. The integration tests use H2; the live demonstration uses PostgreSQL. Show the **Maven CI** result for the latest pushed commit after it completes.
 
 ## 2. CRUD Operations with Load Balancing
 

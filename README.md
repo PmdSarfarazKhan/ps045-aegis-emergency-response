@@ -98,9 +98,9 @@ The tests use in-memory H2 databases, so Maven tests do not need PostgreSQL or D
 
 - **Unit:** Incident and rescue-resource domain rules, and response-state transitions (`IncidentDomainTest`, `RescueResourceDomainTest`, `ResponseStatusTest`).
 - **Integration:** Auth registration/login, Incident persistence, Resource allocation, and Response orchestration against H2 (`*IntegrationTest`).
-- **Contract:** Spring Cloud Contract verifies the Incident and Resource HTTP create/read provider contracts from YAML under each service's `src/test/resources/contracts`; `ServiceContractTest` checks the JSON fields Response Service sends to and reads from those downstream APIs.
+- **Contract:** `IncidentProviderContractTest` and `ResourceProviderContractTest` exercise the controllers with MockMvc and assert the documented create/read HTTP shapes. Their matching YAML examples are under each service's `src/test/resources/contracts`. `ServiceContractTest` checks the JSON fields Response Service sends to and reads from those downstream APIs.
 
-`mvn clean verify` generates and runs the provider contract tests as part of Maven verification. To run a module and required shared modules, use `mvn -pl incident-service -am verify` (replace `incident-service` as needed).
+`mvn clean verify` runs the unit, integration, and provider/consumer contract tests as part of Maven verification. To run a module and required shared modules, use `mvn -pl incident-service -am verify` (replace `incident-service` as needed).
 
 The public repository also runs `mvn clean verify` through GitHub Actions on pushes and pull requests targeting `main`. Show the CI result for the latest pushed commit after it completes.
 

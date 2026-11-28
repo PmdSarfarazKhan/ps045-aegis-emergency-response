@@ -33,7 +33,7 @@ flowchart LR
 5. Create an incident and rescue resource, dispatch the resource to that incident, and move the response through `EN_ROUTE`, `ON_SCENE`, and `COMPLETED`.
 6. Read the incident and resource again: the incident should be `RESOLVED`, and the allocated quantity should be available again.
 
-For a visual demonstration, open `http://localhost:8090` after all six applications register. Sign in as the seeded official to show the Eureka service list, JWT token panel, incident register, resource inventory, and the dispatch lifecycle. Use `docs/HACKATHON_REVIEW_GUIDE.md` for a short rubric-by-rubric talk track.
+For a visual demonstration, open `http://localhost:8090` after the services register. Sign in as the seeded official to show the Eureka service list, JWT token panel, incident register, resource inventory, and dispatch lifecycle. Use `docs/HACKATHON_REVIEW_3_GUIDE.md` for the current rubric-by-rubric talk track.
 
 Use the complete PowerShell requests in the **API demo** section of [README.md](README.md). Do not show or share the JWT signing key or account passwords during the review.
 
