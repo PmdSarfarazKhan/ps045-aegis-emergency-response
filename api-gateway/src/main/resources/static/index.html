@@ -70,6 +70,7 @@
       </header>
 
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="load-warning" class="load-warning hidden" role="status" aria-live="polite"><span class="warning-mark" aria-hidden="true">!</span><span id="load-warning-text">Some data could not be refreshed. Previously loaded data is still shown.</span><button id="retry-load" class="text-button" type="button">Retry now</button></div>
 
       <section id="page-overview" class="page active">
         <div class="page-heading">
@@ -80,16 +81,16 @@
           <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-red">◎</span><span class="metric-caption">NEEDS ATTENTION</span></div><strong id="metric-open" class="metric-value">—</strong><span class="metric-label">Open incidents</span><span id="metric-critical" class="metric-foot">Loading priority cases</span></article>
           <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-teal">▤</span><span class="metric-caption">RESOURCE CAPACITY</span></div><strong id="metric-assets" class="metric-value">—</strong><span class="metric-label">Units available</span><span id="metric-assets-foot" class="metric-foot">Across registered assets</span></article>
           <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-blue">↗</span><span class="metric-caption">FIELD ACTIVITY</span></div><strong id="metric-active" class="metric-value">—</strong><span class="metric-label">Active responses</span><span id="metric-active-foot" class="metric-foot">Dispatches not yet closed</span></article>
-          <article class="metric-card metric-card-dark"><div class="metric-top"><span class="metric-icon icon-gold">⌁</span><span class="metric-caption">DISCOVERY</span></div><strong id="metric-services" class="metric-value">—</strong><span class="metric-label">Services registered</span><span class="metric-foot">Found through Eureka</span></article>
+          <article class="metric-card metric-card-dark"><div class="metric-top"><span class="metric-icon icon-gold">⌁</span><span class="metric-caption">DISCOVERY</span></div><strong id="metric-services" class="metric-value">—</strong><span class="metric-label">Registered instances</span><span id="metric-services-foot" class="metric-foot">Found through Eureka</span></article>
         </div>
 
         <div class="dashboard-grid">
           <article class="panel panel-wide">
-            <div class="panel-heading"><div><p class="eyebrow">PRIORITY QUEUE</p><h2>Recent incidents</h2></div><button class="text-button" data-go-view="incidents" type="button">View all <span aria-hidden="true">→</span></button></div>
+            <div class="panel-heading"><div><p class="eyebrow">PRIORITY QUEUE</p><h2>Open priority incidents</h2></div><button class="text-button" data-go-view="incidents" type="button">View all <span aria-hidden="true">→</span></button></div>
             <div id="priority-incidents" class="priority-list"><div class="empty-state">Loading incidents…</div></div>
           </article>
           <article class="panel service-panel">
-            <div class="panel-heading"><div><p class="eyebrow">SERVICE DISCOVERY</p><h2>Platform services</h2></div><span class="live-label"><span class="pulse-dot"></span>LIVE</span></div>
+            <div class="panel-heading"><div><p class="eyebrow">SERVICE DISCOVERY</p><h2>Platform services</h2></div><a class="text-button registry-link" href="http://localhost:8761" target="_blank" rel="noopener noreferrer">Open Eureka ↗</a></div>
             <div id="service-grid" class="service-list"><div class="empty-state">Waiting for Eureka…</div></div>
             <p class="panel-note">Presence here means Eureka has a registered instance; it is not a deep dependency health check.</p>
           </article>
@@ -109,7 +110,7 @@
       <section id="page-incidents" class="page">
         <div class="page-heading"><div><p class="eyebrow">INCIDENT REPORTING</p><h1>Incident register</h1><p class="muted">Review incoming reports and prioritize by severity and status.</p></div><button class="button button-primary" data-open-incident type="button">＋ Report incident</button></div>
         <article class="panel table-panel">
-          <div class="table-toolbar"><div><h2>All incidents</h2><span id="incident-table-count" class="muted">0 records</span></div><label class="filter-control">Status<select id="incident-filter"><option value="ALL">All statuses</option><option>REPORTED</option><option>CONFIRMED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select></label></div>
+          <div class="table-toolbar"><div><h2>All incidents</h2><span id="incident-table-count" class="muted">0 records</span></div><div class="incident-filters"><label class="search-control"><span class="visually-hidden">Search incidents</span><input id="incident-search" type="search" autocomplete="off" placeholder="Search title, location, category…"></label><label class="filter-control">Status<select id="incident-filter"><option value="ALL">All statuses</option><option>REPORTED</option><option>CONFIRMED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select></label><label class="filter-control">Severity<select id="severity-filter"><option value="ALL">All priorities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select></label><button id="clear-incident-filters" class="text-button clear-filter-button hidden" type="button">Clear</button></div></div>
           <div class="table-scroll"><table><thead><tr><th>Incident</th><th>Severity</th><th>Location</th><th>Reported</th><th>Status</th><th>Actions</th></tr></thead><tbody id="incident-rows"><tr><td colspan="6" class="empty-state">Loading incidents…</td></tr></tbody></table></div>
         </article>
       </section>

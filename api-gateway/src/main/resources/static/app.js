@@ -3,7 +3,7 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { token: sessionStorage.getItem('aegis.jwt') || '', user: null, incidents: [], resources: [], responses: [], services: [], editingIncident: null, editingResource: null, toastTimer: null };
+  const state = { token: sessionStorage.getItem('aegis.jwt') || '', user: null, incidents: [], resources: [], responses: [], services: [], editingIncident: null, editingResource: null, toastTimer: null, loading: false, lastFailureCount: 0 };
   const severityRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
   const apiBase = '';
 
@@ -60,13 +60,15 @@
     updateTokenPreview();
     loadAll();
   }
-  function signOut(show = true) {
+  function signOut(show = true, message = 'You are signed out.') {
     state.token = '';
     state.user = null;
+    state.incidents = []; state.resources = []; state.responses = []; state.services = [];
     sessionStorage.removeItem('aegis.jwt');
     $('#app-shell').classList.add('hidden');
     $('#auth-screen').classList.remove('hidden');
-    if (show) setMessage($('#auth-message'), 'You are signed out.');
+    updateTokenPreview();
+    if (show) setMessage($('#auth-message'), message);
   }
   function updateTokenPreview(reveal = false) {
     const token = state.token;
@@ -76,22 +78,41 @@
     $('#token-expiry').textContent = remaining ? `Expires in ${Math.ceil(remaining / 60)} min` : 'Token expiry unavailable';
   }
   async function loadAll() {
-    $('#gateway-indicator').innerHTML = '<span class="pulse-dot"></span><span>Loading platform</span>';
-    const results = await Promise.allSettled([
-      api('/api/incidents'), api('/api/resources'), api('/api/responses'), api('/api/system/services')
-    ]);
-    if (!state.token) return;
-    const [incidents, resources, responses, services] = results;
-    state.incidents = incidents.status === 'fulfilled' ? incidents.value : [];
-    state.resources = resources.status === 'fulfilled' ? resources.value : [];
-    state.responses = responses.status === 'fulfilled' ? responses.value : [];
-    state.services = services.status === 'fulfilled' ? services.value : [];
-    const failed = results.filter(item => item.status === 'rejected');
-    $('#gateway-indicator').innerHTML = failed.length
-      ? `<span class="pulse-dot status-down"></span><span>${failed.length} API check${failed.length === 1 ? '' : 's'} failed</span>`
-      : '<span class="pulse-dot"></span><span>Gateway connected</span>';
-    renderAll();
-    if (failed.length) notify(`Some data could not load: ${failed.map(item => item.reason.message).join(' · ')}`, true);
+    if (state.loading || !state.token) return;
+    state.loading = true;
+    const refreshButton = $('#refresh-button');
+    refreshButton.disabled = true;
+    refreshButton.classList.add('is-loading');
+    $('#gateway-indicator').innerHTML = '<span class="pulse-dot"></span><span>Refreshing operations</span>';
+    try {
+      const results = await Promise.allSettled([
+        api('/api/incidents'), api('/api/resources'), api('/api/responses'), api('/api/system/services')
+      ]);
+      if (!state.token) return;
+      const [incidents, resources, responses, services] = results;
+      if (incidents.status === 'fulfilled') state.incidents = Array.isArray(incidents.value) ? incidents.value : [];
+      if (resources.status === 'fulfilled') state.resources = Array.isArray(resources.value) ? resources.value : [];
+      if (responses.status === 'fulfilled') state.responses = Array.isArray(responses.value) ? responses.value : [];
+      if (services.status === 'fulfilled') state.services = Array.isArray(services.value) ? services.value : [];
+      const failed = results.filter(item => item.status === 'rejected');
+      const warning = $('#load-warning');
+      warning.classList.toggle('hidden', failed.length === 0);
+      $('#load-warning-text').textContent = failed.length
+        ? `${failed.length} data source${failed.length === 1 ? '' : 's'} could not refresh. Previously loaded data is still shown.`
+        : 'All data sources are responding.';
+      $('#gateway-indicator').classList.toggle('offline', failed.length > 0);
+      $('#gateway-indicator').innerHTML = failed.length
+        ? `<span class="pulse-dot status-down"></span><span>${failed.length} of 4 data sources unavailable</span>`
+        : '<span class="pulse-dot"></span><span>Gateway connected · 4 APIs</span>';
+      renderAll();
+      refreshButton.title = `Refresh data · Last updated ${new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date())}`;
+      if (failed.length && !state.lastFailureCount) notify('Some operational data could not refresh. Check the connection status.', true);
+      state.lastFailureCount = failed.length;
+    } finally {
+      state.loading = false;
+      refreshButton.disabled = false;
+      refreshButton.classList.remove('is-loading');
+    }
   }
   function renderAll() {
     renderMetrics(); renderIncidents(); renderResources(); renderResponses(); renderServices(); fillDispatchOptions();
@@ -102,7 +123,8 @@
     const critical = open.filter(x => ['CRITICAL', 'HIGH'].includes(x.severity)).length;
     const available = state.resources.reduce((sum, item) => sum + (item.active ? item.availableQuantity : 0), 0);
     const active = state.responses.filter(x => !['COMPLETED', 'CANCELLED'].includes(x.status)).length;
-    const online = state.services.reduce((sum, item) => sum + item.instanceCount, 0);
+    const online = state.services.reduce((sum, item) => sum + (item.status === 'UP' ? Number(item.instanceCount) || 0 : 0), 0);
+    const onlineTypes = state.services.filter(item => item.serviceId !== 'discovery-server' && item.status === 'UP' && (Number(item.instanceCount) || 0) > 0).length;
     $('#metric-open').textContent = open.length;
     $('#metric-critical').textContent = `${critical} high or critical priority`;
     $('#metric-assets').textContent = available;
@@ -110,18 +132,27 @@
     $('#metric-active').textContent = active;
     $('#metric-active-foot').textContent = `${state.responses.length} total dispatch records`;
     $('#metric-services').textContent = online;
+    $('#metric-services-foot').textContent = `${onlineTypes} application service types in Eureka`;
     $('#incident-nav-count').textContent = state.incidents.length;
     $('#response-nav-count').textContent = active;
-    const priority = [...state.incidents].sort((a, b) => (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9)).slice(0, 5);
+    const priority = state.incidents.filter(x => !['RESOLVED', 'CLOSED'].includes(x.status))
+      .sort((a, b) => (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9) || (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, 5);
     $('#priority-incidents').innerHTML = priority.length ? priority.map(item => `
-      <div class="priority-row"><span class="severity-mark severity-${escapeHtml(item.severity.toLowerCase())}"></span><div class="priority-copy"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.location)} · ${escapeHtml(item.category)}</small></div><span class="badge badge-${escapeHtml(item.status.toLowerCase())}">${escapeHtml(item.status.replaceAll('_', ' '))}</span></div>`).join('') : '<div class="empty-state">No incidents reported yet.</div>';
-    const recent = [...state.responses].filter(x => !['COMPLETED', 'CANCELLED'].includes(x.status)).slice(0, 4);
+      <div class="priority-row"><span class="severity-mark severity-${escapeHtml(item.severity.toLowerCase())}"></span><div class="priority-copy"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.location)} · ${escapeHtml(item.category)}</small></div><span class="badge badge-${escapeHtml(item.status.toLowerCase())}">${escapeHtml(item.status.replaceAll('_', ' '))}</span></div>`).join('') : '<div class="empty-state">No open incidents need dispatch.</div>';
+    const recent = [...state.responses].filter(x => !['COMPLETED', 'CANCELLED'].includes(x.status))
+      .sort((a, b) => (Date.parse(b.createdAt) || Number(b.id) || 0) - (Date.parse(a.createdAt) || Number(a.id) || 0)).slice(0, 4);
     $('#overview-responses').innerHTML = recent.length ? recent.map(item => `<div class="response-mini"><span class="response-mini-id">#${item.id}</span><div><strong>${escapeHtml(item.responderName)}</strong><small>Incident #${item.incidentId} · ${item.quantity} unit(s)</small></div><span class="badge badge-${escapeHtml(item.status.toLowerCase())}">${escapeHtml(item.status.replaceAll('_', ' '))}</span></div>`).join('') : '<div class="empty-state">No active field responses.</div>';
   }
   function renderIncidents() {
     const filter = $('#incident-filter').value;
-    const rows = state.incidents.filter(item => filter === 'ALL' || item.status === filter);
-    $('#incident-table-count').textContent = `${rows.length} record${rows.length === 1 ? '' : 's'}`;
+    const severity = $('#severity-filter').value;
+    const query = $('#incident-search').value.trim().toLocaleLowerCase();
+    const rows = state.incidents.filter(item => (filter === 'ALL' || item.status === filter)
+      && (severity === 'ALL' || item.severity === severity)
+      && (!query || [item.title, item.description, item.category, item.location, item.reporterName].some(value => String(value || '').toLocaleLowerCase().includes(query))))
+      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+    $('#incident-table-count').textContent = `${rows.length} of ${state.incidents.length} record${state.incidents.length === 1 ? '' : 's'}`;
+    $('#clear-incident-filters').classList.toggle('hidden', !query && filter === 'ALL' && severity === 'ALL');
     $('#incident-rows').innerHTML = rows.length ? rows.map(item => `<tr>
       <td><strong>${escapeHtml(item.title)}</strong><small class="table-sub">#${item.id} · ${escapeHtml(item.category)}</small></td>
       <td><span class="badge badge-${escapeHtml(item.severity.toLowerCase())}">${escapeHtml(item.severity)}</span></td>
@@ -152,7 +183,14 @@
   }
   function renderServices() {
     const labels = { 'discovery-server': 'Eureka registry', 'auth-service': 'Authentication', 'incident-service': 'Incident service', 'resource-service': 'Rescue inventory', 'response-service': 'Response workflow', 'api-gateway': 'API Gateway' };
-    $('#service-grid').innerHTML = state.services.map(item => `<div class="service-row"><span class="pulse-dot ${item.status === 'UP' ? '' : 'status-down'}"></span><span><strong>${escapeHtml(labels[item.serviceId] || item.serviceId)}</strong><small>${escapeHtml(item.serviceId)}</small></span><b>${item.instanceCount} ${item.instanceCount === 1 ? 'instance' : 'instances'}</b></div>`).join('') || '<div class="empty-state">No service instances are currently visible in Eureka.</div>';
+    $('#service-grid').innerHTML = state.services.map(item => {
+      const count = Math.max(0, Number(item.instanceCount) || 0);
+      const registryNode = item.serviceId === 'discovery-server';
+      const up = registryNode || (item.status === 'UP' && count > 0);
+      const marker = registryNode ? 'status-registry' : (up ? '' : 'status-down');
+      const value = registryNode ? 'Registry node' : (up ? `${count} ${count === 1 ? 'instance' : 'instances'}` : 'Unavailable');
+      return `<div class="service-row"><span class="pulse-dot ${marker}"></span><span><strong>${escapeHtml(labels[item.serviceId] || item.serviceId)}</strong><small>${escapeHtml(item.serviceId)}</small></span><b>${value}</b></div>`;
+    }).join('') || '<div class="empty-state">No service instances are currently visible in Eureka.</div>';
   }
   function fillDispatchOptions() {
     const open = state.incidents.filter(x => !['RESOLVED', 'CLOSED'].includes(x.status));
@@ -224,6 +262,7 @@
   });
   $('#logout-button').addEventListener('click', () => signOut());
   $('#refresh-button').addEventListener('click', loadAll);
+  $('#retry-load').addEventListener('click', loadAll);
   $('#toggle-token').addEventListener('click', event => updateTokenPreview(event.currentTarget.getAttribute('aria-label') === 'Reveal token'));
   $('#copy-token').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(state.token); notify('JWT copied to clipboard. Keep it private.'); }
@@ -235,6 +274,15 @@
   $('#new-resource-button').addEventListener('click', () => fillResourceForm());
   $$('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   $('#incident-filter').addEventListener('change', renderIncidents);
+  $('#severity-filter').addEventListener('change', renderIncidents);
+  $('#incident-search').addEventListener('input', renderIncidents);
+  $('#clear-incident-filters').addEventListener('click', () => {
+    $('#incident-search').value = '';
+    $('#incident-filter').value = 'ALL';
+    $('#severity-filter').value = 'ALL';
+    renderIncidents();
+    $('#incident-search').focus();
+  });
   $('#response-filter').addEventListener('input', renderResponses);
 
   $('#incident-form').addEventListener('submit', async event => {
@@ -280,5 +328,13 @@
   const initialClaims = state.token ? decodeJwt(state.token) : null;
   if (initialClaims && (!initialClaims.exp || initialClaims.exp > Date.now() / 1000)) applySession(state.token, { username: initialClaims.sub, role: initialClaims.role });
   else if (state.token) signOut(false);
-  setInterval(() => { if (state.token) updateTokenPreview($('#token-preview').textContent === state.token); }, 30000);
+  setInterval(() => {
+    if (!state.token) return;
+    if (state.user?.exp && state.user.exp <= Math.floor(Date.now() / 1000)) {
+      signOut(true, 'Your session expired. Please sign in again.');
+      return;
+    }
+    updateTokenPreview($('#token-preview').textContent === state.token);
+    void loadAll();
+  }, 30000);
 })();

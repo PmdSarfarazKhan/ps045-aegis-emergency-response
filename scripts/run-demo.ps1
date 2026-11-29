@@ -4,6 +4,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+function Get-AegisCollectionItems {
+    param([object]$Value)
+    if ($null -eq $Value) { return }
+    if ($Value -is [System.Array]) {
+        foreach ($entry in $Value) { Get-AegisCollectionItems -Value $entry }
+        return
+    }
+    return $Value
+}
+
 if ([string]::IsNullOrWhiteSpace($Gateway)) {
     $projectRoot = Split-Path -Parent $PSScriptRoot
     $stateFile = Join-Path $projectRoot '.run\aegis-processes.json'
@@ -30,17 +40,31 @@ try {
     if (-not $login.accessToken) { throw 'Login did not return an access token.' }
     $headers = @{ Authorization = "Bearer $($login.accessToken)" }
 
+    $demoIncidentTitle = 'Flooding near North Bridge'
+    $reportedIncidentResponse = Invoke-RestMethod -Method Get -Uri "$Gateway/api/incidents?status=REPORTED" -Headers $headers
+    $reportedIncidents = @(Get-AegisCollectionItems -Value $reportedIncidentResponse)
+    $incident = $reportedIncidents |
+        Where-Object { $_.title -eq $demoIncidentTitle } |
+        Sort-Object -Property id -Descending |
+        Select-Object -First 1
+
     $incidentBody = @{
-        title = 'Flooding near North Bridge'
+        title = $demoIncidentTitle
         description = 'Water is rising and residents need evacuation support.'
         category = 'FLOOD'
         location = 'North Bridge'
         severity = 'HIGH'
         reporterName = 'Emergency Control Room'
     } | ConvertTo-Json
-    $incident = Invoke-RestMethod -Method Post -Uri "$Gateway/api/incidents" -Headers $headers -ContentType 'application/json' -Body $incidentBody
+    if ($incident) {
+        Write-Host "Reusing pending demo incident $($incident.id)."
+    }
+    else {
+        $incident = Invoke-RestMethod -Method Post -Uri "$Gateway/api/incidents" -Headers $headers -ContentType 'application/json' -Body $incidentBody
+    }
 
-    $resources = @(Invoke-RestMethod -Method Get -Uri "$Gateway/api/resources" -Headers $headers)
+    $resourceResponse = Invoke-RestMethod -Method Get -Uri "$Gateway/api/resources" -Headers $headers
+    $resources = @(Get-AegisCollectionItems -Value $resourceResponse)
     $resource = $resources | Where-Object { [int]$_.availableQuantity -gt 0 } | Sort-Object id | Select-Object -First 1
     if (-not $resource) {
         throw 'No rescue resource has available units. Sign in as an official and add inventory through POST /api/resources, then rerun the demo.'

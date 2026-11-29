@@ -160,20 +160,15 @@ try {
     Write-Host "Logs: $logDirectory"
 }
 catch {
+    $javaProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -in @('java.exe', 'javaw.exe') -and $_.CommandLine })
     foreach ($entry in $started) {
-        $process = Get-Process -Id $entry.ProcessId -ErrorAction SilentlyContinue
-        if ($process -and $process.Path -eq $entry.JavaPath) {
-            try {
-                $recordedStart = $entry.StartTimeUtc
-                if ($recordedStart -is [datetime]) {
-                    $expectedStart = $recordedStart.ToLocalTime()
-                }
-                else {
-                    $expectedStart = [datetimeoffset]::Parse([string]$recordedStart, [Globalization.CultureInfo]::InvariantCulture).LocalDateTime
-                }
-                if ([Math]::Abs(($process.StartTime - $expectedStart).TotalSeconds) -lt 5) { Stop-Process -Id $entry.ProcessId -Force }
-            }
-            catch { }
+        $expectedJar = [System.IO.Path]::GetFullPath([string]$entry.JarPath)
+        $matches = @($javaProcesses | Where-Object {
+            $_.CommandLine.IndexOf($expectedJar, [StringComparison]::OrdinalIgnoreCase) -ge 0
+        })
+        foreach ($candidate in $matches) {
+            try { Stop-Process -Id ([int]$candidate.ProcessId) -Force } catch { }
         }
     }
     throw
